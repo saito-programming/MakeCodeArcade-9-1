@@ -38,15 +38,21 @@ function 敵初期化 () {
         }
     }
 }
+controller.A.onEvent(ControllerButtonEvent.Released, function () {
+    sideScroller.dampJump(プレイヤー, 0.5)
+})
 controller.right.onEvent(ControllerButtonEvent.Pressed, function () {
     sideScroller.accelerate(プレイヤー, 1, 60)
-})
-controller.left.onEvent(ControllerButtonEvent.Pressed, function () {
-    sideScroller.accelerate(プレイヤー, -1, 60)
 })
 controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
     sideScroller.jump(プレイヤー, 210)
 })
+controller.left.onEvent(ControllerButtonEvent.Released, function () {
+    sideScroller.startBrake(プレイヤー, 100)
+})
+function プレイヤースプライトの減速の調整 () {
+    sideScroller.stepBrake(プレイヤー)
+}
 function プレイヤー初期化 () {
     スプライトの配置位置 = enemySpawner.findPlacementLocation(0, sprites.builtin.brick)
     if (スプライトの配置位置.row >= 0) {
@@ -73,6 +79,9 @@ function プレイヤー初期化 () {
         tiles.placeOnTile(プレイヤー, スプライトの配置位置)
     }
 }
+controller.left.onEvent(ControllerButtonEvent.Pressed, function () {
+    sideScroller.accelerate(プレイヤー, -1, 60)
+})
 function タイルマップ初期化 () {
     tiles.setCurrentTilemap(tilemap`レベル1`)
     tiles.setTileAt(tiles.getTileLocation(0, 7), assets.tile`transparency16`)
@@ -87,12 +96,18 @@ function タイルマップ初期化 () {
         }
     }
 }
-controller.A.onEvent(ControllerButtonEvent.Released, function () {
-    sideScroller.dampJump(プレイヤー, 0.5)
-})
-controller.left.onEvent(ControllerButtonEvent.Released, function () {
-    sideScroller.startBrake(プレイヤー, 100)
-})
+function プレイヤースプライトのジャンプ中の移動の調整 () {
+    if (controller.left.isPressed()) {
+        sideScroller.accelerate(プレイヤー, -1, 20)
+    } else if (controller.right.isPressed()) {
+        sideScroller.accelerate(プレイヤー, 1, 20)
+    }
+}
+function プレイヤースプライトの穴に落下の判定 () {
+    if (プレイヤー.tilemapLocation().row >= 7) {
+        game.gameOver(false)
+    }
+}
 let タイル座標: tiles.Location = null
 let 行2 = 0
 let 敵: Sprite = null
@@ -103,15 +118,9 @@ let プレイヤー: Sprite = null
 プレイヤー初期化()
 敵初期化()
 game.onUpdate(function () {
-    if (プレイヤー.tilemapLocation().row >= 7) {
-        game.gameOver(false)
-    }
     enemySpawner.reverseEnemiesOnWall()
     enemySpawner.destroyEnemiesInPit(6)
-    if (controller.left.isPressed()) {
-        sideScroller.accelerate(プレイヤー, -1, 20)
-    } else if (controller.right.isPressed()) {
-        sideScroller.accelerate(プレイヤー, 1, 20)
-    }
-    sideScroller.stepBrake(プレイヤー)
+    プレイヤースプライトの穴に落下の判定()
+    プレイヤースプライトのジャンプ中の移動の調整()
+    プレイヤースプライトの減速の調整()
 })
